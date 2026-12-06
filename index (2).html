@@ -28,7 +28,7 @@ header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:
 .settings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.settings label{color:#d7e6df}.settings select{height:36px}
 header .progress{height:3px;margin-top:8px;background:#ffffff26}header .bar{background:#f2d27a}
 header .status{margin-top:5px;padding:0;background:none;color:#cfe0d8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header .status.warning{background:none;color:#ffd58a}
-main{padding-top:12px}.settings[hidden]{display:none}
+main{padding-top:12px}.right{display:flex;gap:6px;align-items:center}#fold{background:#ffffff26;color:#fff;border-radius:999px;height:30px;padding:0 11px;font-size:12px;white-space:nowrap}.tipline{margin-top:7px;font-size:12px;color:#cfe0d8;line-height:1.55}header.folded .foldable{display:none}header .status:empty{display:none}@media(max-width:520px){.bar1{flex-wrap:wrap}.right{width:100%;justify-content:space-between;order:2}h1{order:1}}.settings[hidden]{display:none}
 @media(max-width:520px){h1{font-size:16px}.part-tab{padding:5px 9px;font-size:12px}.bar2 button{padding:0 9px}}
 #lock{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#lock .box{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:24px;max-width:340px;width:100%;box-shadow:var(--shadow);text-align:center}#lock h2{margin:0 0 6px;color:var(--ink);font-size:20px}#lock p{margin:0 0 14px;color:var(--muted);font-size:13px}#lock input{width:100%;height:44px;border:1px solid #bac8bf;border-radius:9px;padding:0 12px;font-size:16px;margin-bottom:10px}#lock button{width:100%}#lockErr{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px}body.locked header,body.locked main{display:none}
 </style>
@@ -38,11 +38,12 @@ main{padding-top:12px}.settings[hidden]{display:none}
 <header id="top">
  <div class="bar1">
   <h1>泰语词汇朗读器</h1>
-  <div class="part-tabs" role="tablist">
+  <div class="right"><div class="part-tabs" role="tablist">
    <button class="part-tab active" id="tabF" data-part="F" role="tab">外来词 500</button>
    <button class="part-tab" id="tabS" data-part="S" role="tab">流行语 180</button>
-  </div>
+  </div><button id="fold" aria-expanded="true">收起 ▲</button></div>
  </div>
+ <div class="foldable" id="foldable">
  <div class="bar2">
   <select id="category" aria-label="分类"></select>
   <button class="primary" id="play">▶ 播放</button>
@@ -54,6 +55,8 @@ main{padding-top:12px}.settings[hidden]{display:none}
   <div><label>语速</label><select id="rate"><option value="0.8">慢</option><option value="0.9">稍慢</option><option value="1" selected>正常</option><option value="1.15">稍快</option></select></div>
   <div><label>重复</label><select id="repeat"><option value="1">1 遍</option><option value="2">2 遍</option><option value="3">3 遍</option></select></div>
   <div><label>停顿</label><select id="pause"><option value="250">短</option><option value="600" selected>中</option><option value="1000">长</option></select></div>
+ </div>
+ <div class="tipline">首次打开请稍等加载，建议下载保存到手机或电脑使用｜中国大陆、海外都能用｜单击词条即播放；双击词条、按 Esc 或点“停止”都会停止</div>
  </div>
  <div class="progress"><div id="bar" class="bar"></div></div>
  <div id="status" class="status"></div>
@@ -94,7 +97,7 @@ function flatEntries(){return selectedSections().flatMap(s=>s.entries.map(e=>({.
 
 function setPart(part){hardStop(false);activePart=part;document.querySelectorAll('.part-tab').forEach(b=>b.classList.toggle('active',b.dataset.part===part));setupCategories();render()}
 function setupCategories(){const ss=partSections();categorySel.innerHTML='';const all=document.createElement('option');all.value='PART_ALL';all.textContent=activePart==='F'?'全部分类（500）':'全部分类（180）';categorySel.appendChild(all);for(const s of ss){const o=document.createElement('option');o.value=s.id;o.textContent=`${s.title}（${s.entries.length}）`;categorySel.appendChild(o)}}
-function render(){hardStop(false);const ss=selectedSections();words.innerHTML='';let total=0;for(const s of ss){total+=s.entries.length;const block=document.createElement('section');block.className='category-block';if(ss.length>1){const h=document.createElement('h3');h.className='category-heading';h.textContent=s.title;block.appendChild(h)}const grid=document.createElement('div');grid.className='wordlist';s.entries.forEach((e,i)=>{const globalIndex=flatIndex(s.id,i);const d=document.createElement('div');d.className='word';d.dataset.global=globalIndex;d.dataset.sid=s.id;d.dataset.local=i;d.innerHTML=`<span class="num">${e.index}</span><span class="thai" lang="th">${escapeHtml(e.display)}</span><span class="zh">${escapeHtml(e.meaning)}</span>`;d.addEventListener('click',ev=>{if(ev.detail>=2){hardStop(true);return}startFrom(globalIndex)});d.addEventListener('dblclick',ev=>{ev.preventDefault();hardStop(true)});grid.appendChild(d)});block.appendChild(grid);words.appendChild(block)}const label=activePart==='F'?'第一部分：500个英语外来词':'第二部分：泰国网络流行语大全';$('listTitle').textContent=categorySel.value==='PART_ALL'?label:`${label}｜${ss[0].title}`;$('count').textContent=`当前显示 ${total} 个词条`;bar.style.width='0%';status.className='status';status.textContent=`共 ${total} 个词条，点任意词条开始朗读`}
+function render(){hardStop(false);const ss=selectedSections();words.innerHTML='';let total=0;for(const s of ss){total+=s.entries.length;const block=document.createElement('section');block.className='category-block';if(ss.length>1){const h=document.createElement('h3');h.className='category-heading';h.textContent=s.title;block.appendChild(h)}const grid=document.createElement('div');grid.className='wordlist';s.entries.forEach((e,i)=>{const globalIndex=flatIndex(s.id,i);const d=document.createElement('div');d.className='word';d.dataset.global=globalIndex;d.dataset.sid=s.id;d.dataset.local=i;d.innerHTML=`<span class="num">${e.index}</span><span class="thai" lang="th">${escapeHtml(e.display)}</span><span class="zh">${escapeHtml(e.meaning)}</span>`;d.addEventListener('click',ev=>{if(ev.detail>=2){hardStop(true);return}startFrom(globalIndex)});d.addEventListener('dblclick',ev=>{ev.preventDefault();hardStop(true)});grid.appendChild(d)});block.appendChild(grid);words.appendChild(block)}const label=activePart==='F'?'第一部分：500个英语外来词':'第二部分：泰国网络流行语大全';$('listTitle').textContent=categorySel.value==='PART_ALL'?label:`${label}｜${ss[0].title}`;$('count').textContent=`当前显示 ${total} 个词条`;bar.style.width='0%';status.className='status';status.textContent=''}
 function flatIndex(sid,local){let seen=0;for(const s of selectedSections()){for(let i=0;i<s.entries.length;i++){if(s.id===sid&&i===local)return seen;seen++}}return 0}
 function buildQueue(startIndex=0){const entries=flatEntries(),reps=+$('repeat').value,q=[];for(let i=startIndex;i<entries.length;i++){for(const phrase of entries[i].spoken){for(let r=0;r<reps;r++)q.push({text:phrase,row:i,meaning:entries[i].meaning})}}return q}
 
@@ -125,6 +128,7 @@ function hardStop(show=true){token++;stopped=true;userPaused=false;$('pauseBtn')
 $('tabF').onclick=()=>setPart('F');$('tabS').onclick=()=>setPart('S');categorySel.addEventListener('change',render);
 $('play').onclick=()=>startFrom(0);$('testVoice').onclick=()=>speakOne('สวัสดีค่ะ ยินดีต้อนรับสู่บทเรียนภาษาไทย','试听泰语');$('audioTest').onclick=playTestTone;
 $('pauseBtn').onclick=()=>{if(stopped)return;if(!userPaused){userPaused=true;try{audio.pause()}catch(e){}if(nextTimer){clearTimeout(nextTimer);nextTimer=null}$('pauseBtn').textContent='继续';status.textContent='已暂停'}else{userPaused=false;$('pauseBtn').textContent='暂停';if(audio.ended||!audio.src){playNext(token)}else{try{const p=audio.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}}};
+(function(){const t=$('top'),f=$('fold');function set(c){t.classList.toggle('folded',c);f.textContent=c?'展开 ▼':'收起 ▲';f.setAttribute('aria-expanded',!c);try{localStorage.setItem('taiyu_fold',c?'1':'0')}catch(e){}}let c=false;try{c=localStorage.getItem('taiyu_fold')==='1'}catch(e){}set(c);f.onclick=()=>set(!t.classList.contains('folded'))})();
 $('toggleSet').onclick=()=>{const s=$('settings'),o=s.hidden;s.hidden=!o;$('toggleSet').setAttribute('aria-expanded',o)};
 $('resumeBtn').onclick=()=>{userPaused=false;try{const p=audio.play();if(p&&p.catch)p.catch(()=>{status.className='status warning';status.textContent='请点击音频播放器左侧的 ▶ 继续。'});else status.textContent='继续播放。'}catch(e){}};
 $('stop').onclick=()=>hardStop(true);document.addEventListener('keydown',e=>{if(e.key==='Escape')hardStop(true)});window.addEventListener('beforeunload',()=>hardStop(false));
